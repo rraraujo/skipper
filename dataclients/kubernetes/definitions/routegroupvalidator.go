@@ -73,6 +73,7 @@ func (rgv *RouteGroupValidator) basicValidation(r *RouteGroupItem) error {
 func (rgv *RouteGroupValidator) validateFilters(item *RouteGroupItem) error {
 	var errs []error
 	for _, r := range item.Spec.Routes {
+		routeFilters := make([]*eskip.Filter, 0, len(r.Filters))
 		for _, f := range r.Filters {
 			parsedFilters, err := eskip.ParseFilters(f)
 			if err != nil {
@@ -83,6 +84,7 @@ func (rgv *RouteGroupValidator) validateFilters(item *RouteGroupItem) error {
 				errs = append(errs, fmt.Errorf("%w at %q", errSingleFilterExpected, f))
 				continue
 			}
+			routeFilters = append(routeFilters, parsedFilters[0])
 			if rgv.EnableAdvancedValidation {
 				if err := validateFilters(ResourceContext{
 					Namespace:    item.Metadata.Namespace,
@@ -93,6 +95,7 @@ func (rgv *RouteGroupValidator) validateFilters(item *RouteGroupItem) error {
 				}
 			}
 		}
+		r.ParsedFilters = routeFilters
 	}
 	return errors.Join(errs...)
 }
@@ -122,6 +125,7 @@ func (rgv *RouteGroupValidator) validatePredicates(item *RouteGroupItem) error {
 				errs = append(errs, err)
 			}
 		}
+		r.ParsedPredicates = routePredicates
 	}
 	return errors.Join(errs...)
 }

@@ -55,14 +55,6 @@ type routeContext struct {
 	backend    *definitions.SkipperBackend
 }
 
-func eskipError(typ, e string, err error) error {
-	if len(e) > 48 {
-		e = e[:48]
-	}
-
-	return fmt.Errorf("[eskip] %s, '%s'; %w", typ, e, err)
-}
-
 func targetPortNotFound(serviceName string, servicePort int) error {
 	return fmt.Errorf("target port not found: %s:%d", serviceName, servicePort)
 }
@@ -261,7 +253,7 @@ func applyDefaultFilters(ctx *routeGroupContext, serviceName string, r *eskip.Ro
 	return nil
 }
 
-func appendFilter(f []*eskip.Filter, name string, args ...interface{}) []*eskip.Filter {
+func appendFilter(f []*eskip.Filter, name string, args ...any) []*eskip.Filter {
 	return append(f, &eskip.Filter{
 		Name: name,
 		Args: args,
@@ -312,7 +304,7 @@ func applyBackend(ctx *routeGroupContext, backend *definitions.SkipperBackend, r
 	return nil
 }
 
-func appendPredicate(p []*eskip.Predicate, name string, args ...interface{}) []*eskip.Predicate {
+func appendPredicate(p []*eskip.Predicate, name string, args ...any) []*eskip.Predicate {
 	return append(p, &eskip.Predicate{
 		Name: name,
 		Args: args,
@@ -409,23 +401,13 @@ func transformExplicitGroupRoute(ctx *routeContext) (*eskip.Route, error) {
 		r.Predicates = appendPredicate(r.Predicates, "Method", strings.ToUpper(ctx.method))
 	}
 
-	for _, pi := range gr.Predicates {
-		ppi, err := eskip.ParsePredicates(pi)
-		if err != nil {
-			return nil, eskipError("predicate", pi, err)
-		}
-
-		r.Predicates = append(r.Predicates, ppi...)
+	for _, p := range gr.ParsedPredicates {
+		r.Predicates = append(r.Predicates, p.Copy())
 	}
 
 	var f []*eskip.Filter
-	for _, fi := range gr.Filters {
-		ffi, err := eskip.ParseFilters(fi)
-		if err != nil {
-			return nil, eskipError("filter", fi, err)
-		}
-
-		f = append(f, ffi...)
+	for _, fl := range gr.ParsedFilters {
+		f = append(f, fl.Copy())
 	}
 
 	r.Filters = f

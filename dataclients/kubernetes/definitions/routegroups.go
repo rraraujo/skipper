@@ -157,6 +157,11 @@ type RouteSpec struct {
 
 	// Methods defines valid HTTP methods for the specified RouteSpec
 	Methods []string `json:"methods,omitempty"`
+
+	// ParsedFilters and ParsedPredicates cache the result of parsing Filters
+	// and Predicates during validation, so conversion does not parse again.
+	ParsedFilters    []*eskip.Filter    `json:"-"`
+	ParsedPredicates []*eskip.Predicate `json:"-"`
 }
 
 type RouteTLSSpec struct {
